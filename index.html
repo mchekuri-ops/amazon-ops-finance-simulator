@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazon Operations Finance Simulator</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a18; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: #888; margin-bottom: 1.5rem; }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 500; background: #dbeafe; color: #1e40af; margin-left: 10px; vertical-align: middle; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+    .metric-card { background: #ebebea; border-radius: 8px; padding: 1rem; }
+    .metric-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .metric-value { font-size: 22px; font-weight: 500; }
+    .metric-delta { font-size: 12px; color: #888; margin-top: 2px; }
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 1.5rem; }
+    .chart-box { background: #fff; border: 0.5px solid #e0e0de; border-radius: 12px; padding: 1.25rem; }
+    .section-title { font-size: 11px; font-weight: 500; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+    .chart-wrap { position: relative; width: 100%; height: 180px; }
+    .scenario-box { background: #fff; border: 0.5px solid #e0e0de; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; }
+    .slider-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .slider-label { font-size: 13px; color: #555; min-width: 190px; }
+    .slider-val { font-size: 13px; font-weight: 500; min-width: 44px; text-align: right; }
+    input[type=range] { flex: 1; accent-color: #3266ad; }
+    .insight-box { border-left: 3px solid #3266ad; padding: 10px 14px; background: #eff6ff; border-radius: 0 8px 8px 0; margin-top: 14px; font-size: 13px; color: #1e40af; line-height: 1.6; display: none; }
+    .proj-box { background: #fff; border: 0.5px solid #e0e0de; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; }
+    .proj-wrap { position: relative; width: 100%; height: 200px; }
+    .legend { display: flex; gap: 20px; margin-top: 10px; }
+    .legend span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #888; }
+    .legend-line { width: 20px; height: 2px; display: inline-block; }
+    .footer { border-top: 0.5px solid #e0e0de; padding-top: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: gap; gap: 10px; }
+    .footer p { font-size: 11px; color: #aaa; max-width: 540px; }
+    .btn { font-size: 12px; padding: 8px 14px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; color: #333; }
+    .btn:hover { background: #f0f0ee; }
+    @media (max-width: 600px) { .charts-grid { grid-template-columns: 1fr; } .slider-label { min-width: 130px; } }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:4px; flex-wrap:wrap; gap:8px;">
+    <h1>Amazon ops finance simulator <span class="tag">2019–2024 actual data</span></h1>
+  </div>
+  <p class="subtitle">Based on Amazon 10-K filings. Adjust cost drivers below to model fulfillment scenarios and project outcomes.</p>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="metric-label">Fulfillment cost/unit</div>
+      <div class="metric-value" id="m-cpu">$10.82</div>
+      <div class="metric-delta" id="m-cpu-d">2024 baseline</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total fulfillment cost</div>
+      <div class="metric-value" id="m-total">$119.2B</div>
+      <div class="metric-delta" id="m-total-d">2024 baseline</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">% of net sales</div>
+      <div class="metric-value" id="m-pct">17.4%</div>
+      <div class="metric-delta" id="m-pct-d">2024 baseline</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Margin impact</div>
+      <div class="metric-value" id="m-impact">$0.0B</div>
+      <div class="metric-delta" id="m-impact-d">adjust sliders</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-box">
+      <div class="section-title">Fulfillment cost ($ billions)</div>
+      <div class="chart-wrap"><canvas id="histChart" role="img" aria-label="Bar chart of Amazon fulfillment costs 2019 to 2024">$40.2B, $58.5B, $75.1B, $84.0B, $90.6B, $119.2B</canvas></div>
+    </div>
+    <div class="chart-box">
+      <div class="section-title">Fulfillment cost as % of net sales</div>
+      <div class="chart-wrap"><canvas id="pctChart" role="img" aria-label="Line chart of fulfillment cost as percent of net sales 2019 to 2024">14.8%, 17.2%, 17.5%, 17.4%, 15.0%, 17.4%</canvas></div>
+    </div>
+  </div>
+
+  <div class="scenario-box">
+    <div class="section-title" style="margin-bottom:16px;">What-if scenario builder</div>
+    <div class="slider-row">
+      <span class="slider-label">Labor cost change (%)</span>
+      <input type="range" min="-20" max="30" value="0" step="1" id="sl-labor" oninput="updateModel()">
+      <span class="slider-val" id="sv-labor">0%</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">Shipping volume change (%)</span>
+      <input type="range" min="-15" max="25" value="0" step="1" id="sl-vol" oninput="updateModel()">
+      <span class="slider-val" id="sv-vol">0%</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">Fuel / transport cost change (%)</span>
+      <input type="range" min="-30" max="40" value="0" step="1" id="sl-fuel" oninput="updateModel()">
+      <span class="slider-val" id="sv-fuel">0%</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">Automation efficiency gain (%)</span>
+      <input type="range" min="0" max="20" value="0" step="1" id="sl-auto" oninput="updateModel()">
+      <span class="slider-val" id="sv-auto">0%</span>
+    </div>
+    <div class="insight-box" id="insight-box"></div>
+  </div>
+
+  <div class="proj-box">
+    <div class="section-title">3-year cost projection</div>
+    <div class="proj-wrap"><canvas id="projChart" role="img" aria-label="Line chart comparing baseline vs scenario fulfillment cost projections 2025 to 2027">Baseline vs scenario projection 2025-2027.</canvas></div>
+    <div class="legend">
+      <span><span class="legend-line" style="background:#3266ad;"></span>Baseline</span>
+      <span><span class="legend-line" style="background:#d85a30; border-top: 2px dashed #d85a30; margin-top:-2px;"></span>Your scenario</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>Sources: Amazon Annual Reports 2022–2024 (10-K). Labor ~55% of fulfillment costs; transport ~30%; other ~15%. Built by Manasa Chekuri.</p>
+    <a href="https://ir.aboutamazon.com/annual-reports-proxies-and-shareholder-letters/annual-reports/default.aspx" target="_blank" style="font-size:12px; color:#3266ad;">View Amazon 10-K filings ↗</a>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const BASE_COST = 119.2, BASE_SALES = 637.9, BASE_UNITS = 11020;
+const BASE_PROJ = [128.0, 137.5, 148.0];
+let projChart;
+
+new Chart(document.getElementById('histChart'), {
+  type: 'bar',
+  data: { labels: [2019,2020,2021,2022,2023,2024], datasets: [{ data: [40.2,58.5,75.1,84.0,90.6,119.2], backgroundColor: '#3266ad', borderRadius: 3 }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+    scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#888' } }, y: { grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { font: { size: 11 }, color: '#888', callback: v => '$'+v+'B' } } } }
+});
+
+new Chart(document.getElementById('pctChart'), {
+  type: 'line',
+  data: { labels: [2019,2020,2021,2022,2023,2024], datasets: [{ data: [14.8,17.2,17.5,17.4,15.0,17.4], borderColor: '#1d9e75', backgroundColor: 'rgba(29,158,117,0.08)', pointBackgroundColor: '#1d9e75', tension: 0.3, fill: true, pointRadius: 4 }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+    scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#888' } }, y: { min: 12, max: 20, grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { font: { size: 11 }, color: '#888', callback: v => v+'%' } } } }
+});
+
+function buildProj(scenario) {
+  if (projChart) projChart.destroy();
+  projChart = new Chart(document.getElementById('projChart'), {
+    type: 'line',
+    data: { labels: ['2025E','2026E','2027E'], datasets: [
+      { label: 'Baseline', data: BASE_PROJ, borderColor: '#3266ad', backgroundColor: 'transparent', pointBackgroundColor: '#3266ad', tension: 0.3, pointRadius: 5, borderWidth: 2 },
+      { label: 'Scenario', data: scenario, borderColor: '#d85a30', backgroundColor: 'rgba(216,90,48,0.07)', pointBackgroundColor: '#d85a30', tension: 0.3, pointRadius: 5, borderDash: [5,4], borderWidth: 2, fill: true }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#888' } }, y: { grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { font: { size: 11 }, color: '#888', callback: v => '$'+v+'B' } } } }
+  });
+}
+
+buildProj(BASE_PROJ);
+
+function updateModel() {
+  const labor = parseInt(document.getElementById('sl-labor').value);
+  const vol = parseInt(document.getElementById('sl-vol').value);
+  const fuel = parseInt(document.getElementById('sl-fuel').value);
+  const auto = parseInt(document.getElementById('sl-auto').value);
+  document.getElementById('sv-labor').textContent = (labor>=0?'+':'')+labor+'%';
+  document.getElementById('sv-vol').textContent = (vol>=0?'+':'')+vol+'%';
+  document.getElementById('sv-fuel').textContent = (fuel>=0?'+':'')+fuel+'%';
+  document.getElementById('sv-auto').textContent = '+'+auto+'%';
+
+  const mult = 1 + (labor/100)*0.55 + (fuel/100)*0.30 - (auto/100)*0.40;
+  const newCost = BASE_COST * mult;
+  const newCPU = newCost / (BASE_UNITS * (1+vol/100)) * 1000;
+  const newPct = newCost / BASE_SALES * 100;
+  const impact = newCost - BASE_COST;
+
+  document.getElementById('m-cpu').textContent = '$'+newCPU.toFixed(2);
+  document.getElementById('m-total').textContent = '$'+newCost.toFixed(1)+'B';
+  document.getElementById('m-pct').textContent = newPct.toFixed(1)+'%';
+  document.getElementById('m-impact').textContent = (impact>=0?'+':'')+impact.toFixed(1)+'B';
+  document.getElementById('m-impact').style.color = impact>0?'#b91c1c':impact<0?'#15803d':'#1a1a18';
+  document.getElementById('m-impact-d').textContent = impact===0?'adjust sliders':impact>0?'cost increase':'cost savings';
+
+  const proj = BASE_PROJ.map((b,i) => parseFloat((b*(mult+i*0.01)).toFixed(1)));
+  buildProj(proj);
+
+  const box = document.getElementById('insight-box');
+  if (labor===0 && vol===0 && fuel===0 && auto===0) { box.style.display='none'; return; }
+  box.style.display = 'block';
+  if (impact > 5) {
+    box.style.borderLeftColor='#b91c1c'; box.style.background='#fef2f2'; box.style.color='#b91c1c';
+    box.textContent = `⚠ High cost pressure: +$${impact.toFixed(1)}B (+${(impact/BASE_COST*100).toFixed(1)}%). Leadership recommendation: accelerate automation investment to offset labor and fuel headwinds before Q1 planning cycle.`;
+  } else if (impact < -2) {
+    box.style.borderLeftColor='#15803d'; box.style.background='#f0fdf4'; box.style.color='#15803d';
+    box.textContent = `✓ Efficiency gain: $${Math.abs(impact).toFixed(1)}B in savings identified. Cost per unit drops to $${newCPU.toFixed(2)}. Recommend locking in transport contracts and scaling automation across fulfillment network.`;
+  } else {
+    box.style.borderLeftColor='#3266ad'; box.style.background='#eff6ff'; box.style.color='#1e40af';
+    box.textContent = `Moderate scenario: ${impact>=0?'+':''}$${impact.toFixed(1)}B impact (${(impact/BASE_COST*100).toFixed(1)}%). Cost per unit at $${newCPU.toFixed(2)} vs $10.82 baseline. Monitor volume trajectory for network capacity planning.`;
+  }
+}
+</script>
+</body>
+</html>
